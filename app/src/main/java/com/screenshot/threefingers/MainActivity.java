@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
  @Override public void onCreate(Bundle b){super.onCreate(b);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(28),dp(20),dp(24));l.setBackgroundColor(0xfff3f6fa);scroll.addView(l);
- TextView title=text("Скриншот 2.2",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
+ TextView title=text("Скриншот 2.3",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
  TextView sub=text("Быстрый снимок экрана без изменения сенсорного управления.",16);sub.setPadding(0,dp(8),0,dp(20));l.addView(sub);
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(bg(Color.WHITE,16));l.addView(panel);
  status=text("",18);status.setTypeface(null,Typeface.BOLD);panel.addView(status);
@@ -28,10 +28,22 @@ public class MainActivity extends Activity {
  SharedPreferences prefs=getSharedPreferences("prefs",0);
  TextView section=text("Плавающая кнопка",22);section.setTypeface(null,Typeface.BOLD);section.setPadding(0,dp(24),0,dp(12));l.addView(section);
  Switch sw=new Switch(this);sw.setText("Показывать на экране");sw.setTextSize(17);sw.setChecked(prefs.getBoolean("floating",true));l.addView(sw);sw.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("floating",on).apply();refresh();});
+ appearance(l,prefs);
  slider(l,"Размер значка","size_px",1,dp(84),dp(prefs.getInt("size",52))," px",prefs);
  slider(l,"Прозрачность (видимость)","alpha",25,100,100,"%",prefs);
  Button reset=new Button(this);reset.setAllCaps(false);reset.setText("Восстановить размер и положение");l.addView(reset);reset.setOnClickListener(v->{prefs.edit().remove("x").remove("y").putInt("size_px",dp(52)).putInt("alpha",100).putBoolean("floating",true).apply();refresh();recreate();});
  TextView help=text("При размере 1 пиксель значок почти невозможно нажать. Восстановите его размер здесь или используйте плитку в шторке.\n\nНажмите кнопку камеры для снимка. Перетащите её в удобное место — положение сохраняется.\n\nДля скриншота из шторки добавьте плитку «Скриншот» через редактирование быстрых настроек.",16);help.setPadding(0,dp(18),0,0);l.addView(help);setContentView(scroll);update();
+ }
+ private void appearance(LinearLayout l,SharedPreferences prefs){
+ TextView h=text("Цвет и значок",18);h.setPadding(0,dp(16),0,dp(8));l.addView(h);
+ CameraIcon preview=new CameraIcon(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(64),dp(64));pp.gravity=Gravity.CENTER; l.addView(preview,pp);
+ Runnable redraw=()->{preview.configure(prefs.getInt("icon_color",0xff808080),prefs.getInt("icon_kind",0));refresh();};redraw.run();
+ Spinner spinner=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,CameraIcon.NAMES);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(a);spinner.setSelection(Math.max(0,Math.min(CameraIcon.NAMES.length-1,prefs.getInt("icon_kind",0))));l.addView(spinner);
+ spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View v,int pos,long id){prefs.edit().putInt("icon_kind",pos).apply();redraw.run();}public void onNothingSelected(AdapterView<?> parent){}});
+ int[] colors={0xff808080,0xff000000,0xffffffff,0xffe53935,0xfffb8c00,0xffffd600,0xff43a047,0xff2196f3,0xff8e24aa,0xffec407a};
+ String[] names={"Серый","Чёрный","Белый","Красный","Оранжевый","Жёлтый","Зелёный","Синий","Фиолетовый","Розовый"};
+ for(int row=0;row<2;row++){LinearLayout line=new LinearLayout(this);line.setOrientation(0);l.addView(line);for(int i=row*5;i<row*5+5;i++){final int value=colors[i];Button sw=new Button(this);sw.setContentDescription(names[i]);GradientDrawable d=bg(value,24);d.setStroke(dp(1),0xff909090);sw.setBackground(d);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(42),1);sp.setMargins(dp(4),dp(4),dp(4),dp(4));line.addView(sw,sp);sw.setOnClickListener(v->{prefs.edit().putInt("icon_color",value).apply();redraw.run();});}}
+ Button custom=new Button(this);custom.setAllCaps(false);custom.setText("Свой цвет (HEX)");l.addView(custom);custom.setOnClickListener(v->{EditText e=new EditText(this);e.setSingleLine(true);e.setText(String.format(java.util.Locale.US,"#%06X",prefs.getInt("icon_color",0xff808080)&0xffffff));android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Цвет #RRGGBB").setView(e).setNegativeButton("Отмена",null).setPositiveButton("Применить",null).create();dialog.setOnShowListener(x->dialog.getButton(-1).setOnClickListener(y->{String value=e.getText().toString().trim();if(!value.matches("#?[0-9a-fA-F]{6}")){e.setError("Введите 6 шестнадцатеричных цифр");return;}int color=Color.parseColor(value.startsWith("#")?value:"#"+value);prefs.edit().putInt("icon_color",color).apply();redraw.run();dialog.dismiss();}));dialog.show();});
  }
  private void refresh(){if(ScreenshotService.instance!=null)ScreenshotService.instance.refresh();}
  private void slider(LinearLayout l,String name,String key,int min,int max,int def,String unit,SharedPreferences p){
