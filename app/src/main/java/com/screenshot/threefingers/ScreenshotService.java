@@ -8,11 +8,15 @@ import android.content.res.Configuration;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 public class ScreenshotService extends AccessibilityService {
  static ScreenshotService instance;
- private WindowManager wm; private Button button; private WindowManager.LayoutParams lp; private boolean capturing; private Handler handler=new Handler(Looper.getMainLooper());
+ private WindowManager wm; private View button; private WindowManager.LayoutParams lp; private boolean capturing; private Handler handler=new Handler(Looper.getMainLooper());
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private SharedPreferences prefs(){return getSharedPreferences("prefs",0);}
  @Override protected void onServiceConnected(){super.onServiceConnected();instance=this;refresh();}
@@ -20,11 +24,21 @@ public class ScreenshotService extends AccessibilityService {
  void refresh(){
  if(wm==null)wm=(WindowManager)getSystemService(WINDOW_SERVICE);
  if(!prefs().getBoolean("floating",true)){remove();return;}
- int size=dp(prefs().getInt("size",52));
+ int size=Math.max(1,Math.min(dp(84),prefs().getInt("size_px",dp(prefs().getInt("size",52)))));
  boolean fresh=button==null;
  if(fresh){
- button=new Button(this);button.setText("📷");button.setTextColor(Color.WHITE);button.setContentDescription("Снимок экрана");button.setPadding(0,0,0,0);button.setMinWidth(0);button.setMinHeight(0);
- GradientDrawable d=new GradientDrawable();d.setColor(0xff2165c9);d.setShape(GradientDrawable.OVAL);button.setBackground(d);
+ button=new View(this){
+ private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+ @Override protected void onDraw(Canvas c){
+  super.onDraw(c);paint.setColor(0xff808080);paint.setStyle(Paint.Style.FILL);
+  if(getWidth()<=2||getHeight()<=2){c.drawColor(0xff808080);return;}
+  c.save();c.scale(getWidth()/24f,getHeight()/24f);
+  Path shape=new Path();shape.addRoundRect(new RectF(1,5,23,21),2,2,Path.Direction.CW);
+  shape.addRect(8,2,16,6,Path.Direction.CW);shape.op(circle(),Path.Op.DIFFERENCE);
+  c.drawPath(shape,paint);c.drawCircle(12,13,3,paint);c.restore();
+ }
+ private Path circle(){Path p=new Path();p.addCircle(12,13,5,Path.Direction.CW);return p;}
+ };button.setContentDescription("Снимок экрана");button.setBackgroundColor(Color.TRANSPARENT);button.setClickable(true);
  lp=new WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
  lp.gravity=Gravity.TOP|Gravity.RIGHT;
  button.setOnClickListener(v->capture());
@@ -37,7 +51,7 @@ public class ScreenshotService extends AccessibilityService {
  private void save(){prefs().edit().putInt("x",lp.x).putInt("y",lp.y).apply();}});
  }
  lp.width=size;lp.height=size;lp.x=prefs().getInt("x",dp(8));lp.y=prefs().getInt("y",dp(180));clamp();
- button.setTextSize(prefs().getInt("size",52)*0.43f);button.setAlpha(prefs().getInt("alpha",100)/100f);button.setVisibility(capturing?View.INVISIBLE:View.VISIBLE);
+ button.invalidate();button.setAlpha(prefs().getInt("alpha",100)/100f);button.setVisibility(capturing?View.INVISIBLE:View.VISIBLE);
  try{if(fresh)wm.addView(button,lp);else wm.updateViewLayout(button,lp);}catch(Exception e){remove();}
  }
  @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);refresh();}
