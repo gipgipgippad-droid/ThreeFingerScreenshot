@@ -1,2 +1,2 @@
 plugins { id 'com.android.application' }
-android { namespace 'com.screenshot.threefingers'; compileSdk 35; defaultConfig { applicationId 'com.screenshot.threefingers'; minSdk 30; targetSdk 32; versionCode 5; versionName '2.3' } }
+android { namespace 'com.screenshot.threefingers'; compileSdk 35; defaultConfig { applicationId 'com.screenshot.threefingers'; minSdk 30; targetSdk 32; versionCode 6; versionName '2.4' } }
