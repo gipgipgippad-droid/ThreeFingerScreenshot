@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
  @Override public void onCreate(Bundle b){super.onCreate(b);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(28),dp(20),dp(24));l.setBackgroundColor(0xfff3f6fa);scroll.addView(l);
- TextView title=text("Скриншот 2.6",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
+ TextView title=text("Скриншот 2.7",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
  TextView sub=text("Быстрый снимок экрана без изменения сенсорного управления.",16);sub.setPadding(0,dp(8),0,dp(20));l.addView(sub);
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(bg(Color.WHITE,16));l.addView(panel);
  status=text("",18);status.setTypeface(null,Typeface.BOLD);panel.addView(status);
@@ -54,9 +54,29 @@ public class MainActivity extends Activity {
  private void appearance(LinearLayout l,SharedPreferences prefs){
  TextView h=text("Цвет и значок",18);h.setPadding(0,dp(16),0,dp(8));l.addView(h);
  CameraIcon preview=new CameraIcon(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(64),dp(64));pp.gravity=Gravity.CENTER; l.addView(preview,pp);
- Runnable redraw=()->{preview.configure(prefs.getInt("icon_color",0xff808080),prefs.getInt("icon_kind",0));refresh();};redraw.run();
- Spinner spinner=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,CameraIcon.NAMES);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(a);spinner.setSelection(Math.max(0,Math.min(CameraIcon.NAMES.length-1,prefs.getInt("icon_kind",0))));l.addView(spinner);
- spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View v,int pos,long id){prefs.edit().putInt("icon_kind",pos).apply();redraw.run();}public void onNothingSelected(AdapterView<?> parent){}});
+ final CameraIcon[] choices=new CameraIcon[CameraIcon.NAMES.length];
+ final LinearLayout[] cells=new LinearLayout[choices.length];
+ Runnable redraw=()->{
+ int color=prefs.getInt("icon_color",0xff808080),kind=prefs.getInt("icon_kind",0);
+ preview.configure(color,kind);
+ for(int i=0;i<choices.length;i++){if(choices[i]==null)continue;choices[i].configure(color,i);
+ int background=(Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000>190?0xff394452:0xffe6eaf0;
+ choices[i].setBackground(bg(background,8));
+ GradientDrawable border=bg(Color.WHITE,12);border.setStroke(dp(i==kind?3:1),i==kind?0xff2165c9:0xffccd3dd);
+ cells[i].setBackground(border);cells[i].setSelected(i==kind);}
+ refresh();};
+ TextView guide=text("Нажмите на нужный значок",15);l.addView(guide);
+ for(int start=0;start<choices.length;start+=4){
+ LinearLayout row=new LinearLayout(this);l.addView(row,new LinearLayout.LayoutParams(-1,-2));
+ for(int col=0;col<4;col++){int i=start+col;LinearLayout cell=new LinearLayout(this);cell.setOrientation(1);cell.setGravity(Gravity.CENTER);
+ LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(100),1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(cell,cp);
+ if(i>=choices.length)continue;final int index=i;cells[i]=cell;
+ CameraIcon glyph=new CameraIcon(this);choices[i]=glyph;
+ cell.addView(glyph,new LinearLayout.LayoutParams(dp(42),dp(42)));
+ TextView label=text(CameraIcon.NAMES[i],12);label.setGravity(Gravity.CENTER);label.setMaxLines(2);
+ cell.addView(label,new LinearLayout.LayoutParams(-1,-2));cell.setContentDescription(CameraIcon.NAMES[i]);
+ cell.setOnClickListener(v->{prefs.edit().putInt("icon_kind",index).apply();redraw.run();});}}
+ redraw.run();
  int[] colors={0xff808080,0xff000000,0xffffffff,0xffe53935,0xfffb8c00,0xffffd600,0xff43a047,0xff2196f3,0xff8e24aa,0xffec407a};
  String[] names={"Серый","Чёрный","Белый","Красный","Оранжевый","Жёлтый","Зелёный","Синий","Фиолетовый","Розовый"};
  for(int row=0;row<2;row++){LinearLayout line=new LinearLayout(this);line.setOrientation(0);l.addView(line);for(int i=row*5;i<row*5+5;i++){final int value=colors[i];Button sw=new Button(this);sw.setContentDescription(names[i]);GradientDrawable d=bg(value,24);d.setStroke(dp(1),0xff909090);sw.setBackground(d);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(42),1);sp.setMargins(dp(4),dp(4),dp(4),dp(4));line.addView(sw,sp);sw.setOnClickListener(v->{prefs.edit().putInt("icon_color",value).apply();redraw.run();});}}
