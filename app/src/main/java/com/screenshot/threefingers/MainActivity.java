@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
  @Override public void onCreate(Bundle b){super.onCreate(b);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(28),dp(20),dp(24));l.setBackgroundColor(0xfff3f6fa);scroll.addView(l);
- TextView title=text("Скриншот 2.7",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
+ TextView title=text("Скриншот 2.8",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
  TextView sub=text("Быстрый снимок экрана без изменения сенсорного управления.",16);sub.setPadding(0,dp(8),0,dp(20));l.addView(sub);
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(bg(Color.WHITE,16));l.addView(panel);
  status=text("",18);status.setTypeface(null,Typeface.BOLD);panel.addView(status);
