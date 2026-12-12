@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
  @Override public void onCreate(Bundle b){super.onCreate(b);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(28),dp(20),dp(24));l.setBackgroundColor(0xfff3f6fa);scroll.addView(l);
- TextView title=text("Скриншот 2.5",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
+ TextView title=text("Скриншот 2.6",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
  TextView sub=text("Быстрый снимок экрана без изменения сенсорного управления.",16);sub.setPadding(0,dp(8),0,dp(20));l.addView(sub);
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(bg(Color.WHITE,16));l.addView(panel);
  status=text("",18);status.setTypeface(null,Typeface.BOLD);panel.addView(status);
@@ -40,8 +40,14 @@ public class MainActivity extends Activity {
  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(4),0,dp(8));l.addView(row);
  ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(bg(0xffe6eaf0,16));photo.setClipToOutline(true);row.addView(photo,new LinearLayout.LayoutParams(dp(110),dp(90)));
  java.io.File file=new java.io.File(getFilesDir(),"cat_photo.jpg");
- if(file.exists())photo.setImageURI(android.net.Uri.fromFile(file));else photo.setImageResource(android.R.drawable.ic_menu_gallery);
- TextView caption=text("🐱  😺  🐾\nНажмите на фото, чтобы выбрать или заменить его.",15);caption.setPadding(dp(12),0,0,0);row.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+ if(file.exists())photo.setImageURI(android.net.Uri.fromFile(file));else {
+ try(java.io.InputStream in=getAssets().open("cat_photo.b64");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+ byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+ byte[] bytes=android.util.Base64.decode(out.toByteArray(),android.util.Base64.DEFAULT);
+ photo.setImageBitmap(android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length));
+ }catch(Exception e){photo.setImageResource(android.R.drawable.ic_menu_gallery);}
+ }
+ TextView caption=text("🐱  😺  🐾\nФото уже встроено. Нажмите, чтобы заменить.",15);caption.setPadding(dp(12),0,0,0);row.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
  photo.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,42);});
  }
  @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42&&result==RESULT_OK&&data!=null&&data.getData()!=null){try(java.io.InputStream in=getContentResolver().openInputStream(data.getData())){android.graphics.BitmapFactory.Options opt=new android.graphics.BitmapFactory.Options();opt.inSampleSize=2;android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(in,null,opt);if(bitmap==null)return;float factor=Math.min(1f,600f/Math.max(bitmap.getWidth(),bitmap.getHeight()));android.graphics.Bitmap scaled=android.graphics.Bitmap.createScaledBitmap(bitmap,Math.max(1,Math.round(bitmap.getWidth()*factor)),Math.max(1,Math.round(bitmap.getHeight()*factor)),true);try(java.io.FileOutputStream out=openFileOutput("cat_photo.jpg",MODE_PRIVATE)){scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,out);}recreate();}catch(Exception e){Toast.makeText(this,"Не удалось открыть фото",Toast.LENGTH_SHORT).show();}}}
