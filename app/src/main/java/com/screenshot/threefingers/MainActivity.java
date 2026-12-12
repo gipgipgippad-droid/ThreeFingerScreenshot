@@ -19,35 +19,32 @@ public class MainActivity extends Activity {
  @Override protected void onPause(){handler.removeCallbacks(tick);super.onPause();}
  @Override public void onCreate(Bundle b){super.onCreate(b);
  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(20),dp(28),dp(20),dp(24));l.setBackgroundColor(0xfff3f6fa);scroll.addView(l);
- TextView title=text("Скриншот 2.4",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
+ TextView title=text("Скриншот 2.5",30);title.setTypeface(null,Typeface.BOLD);l.addView(title);
  TextView sub=text("Быстрый снимок экрана без изменения сенсорного управления.",16);sub.setPadding(0,dp(8),0,dp(20));l.addView(sub);
  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(16),dp(16),dp(16),dp(16));panel.setBackground(bg(Color.WHITE,16));l.addView(panel);
  status=text("",18);status.setTypeface(null,Typeface.BOLD);panel.addView(status);
  action=new Button(this);action.setAllCaps(false);action.setTextColor(Color.WHITE);action.setBackground(bg(0xff2165c9,12));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,dp(52));ap.topMargin=dp(12);panel.addView(action,ap);
  action.setOnClickListener(v->{ScreenshotService s=ScreenshotService.instance;if(s!=null){s.disableSelf();}else startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));});
  SharedPreferences prefs=getSharedPreferences("prefs",0);
+ catPanel(l,prefs);
  TextView section=text("Плавающая кнопка",22);section.setTypeface(null,Typeface.BOLD);section.setPadding(0,dp(24),0,dp(12));l.addView(section);
- Switch sw=new Switch(this);sw.setText("Показывать плавающую кнопку");sw.setTextSize(17);sw.setChecked(prefs.getBoolean("floating",true));l.addView(sw);sw.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("floating",on).apply();refresh();});
- gestureSettings(l,prefs);
+ Switch sw=new Switch(this);sw.setText("Показывать на экране");sw.setTextSize(17);sw.setChecked(prefs.getBoolean("floating",true));l.addView(sw);sw.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("floating",on).apply();refresh();});
  appearance(l,prefs);
  slider(l,"Размер значка","size_px",1,dp(84),dp(prefs.getInt("size",52))," px",prefs);
  slider(l,"Прозрачность (видимость)","alpha",25,100,100,"%",prefs);
  Button reset=new Button(this);reset.setAllCaps(false);reset.setText("Восстановить размер и положение");l.addView(reset);reset.setOnClickListener(v->{prefs.edit().remove("x").remove("y").putInt("size_px",dp(52)).putInt("alpha",100).putBoolean("floating",true).apply();refresh();recreate();});
  TextView help=text("При размере 1 пиксель значок почти невозможно нажать. Восстановите его размер здесь или используйте плитку в шторке.\n\nНажмите кнопку камеры для снимка. Перетащите её в удобное место — положение сохраняется.\n\nДля скриншота из шторки добавьте плитку «Скриншот» через редактирование быстрых настроек.",16);help.setPadding(0,dp(18),0,0);l.addView(help);setContentView(scroll);update();
  }
- private void gestureSettings(LinearLayout l,SharedPreferences prefs){
- TextView h=text("Жесты для скриншота",22);h.setTypeface(null,Typeface.BOLD);h.setPadding(0,dp(20),0,dp(8));l.addView(h);
- TextView warning=text("Жесты начинаются в небольшой зоне у края экрана. Эта зона перехватывает касания. За её пределами экран работает обычно. По умолчанию жесты выключены.",15);l.addView(warning);
- Switch enable=new Switch(this);enable.setText("Включить зону жестов");enable.setChecked(prefs.getBoolean("gestures",false));l.addView(enable);enable.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("gestures",on).apply();refresh();});
- String[] names={"L — вниз, затем вправо","V — вниз по диагонали, затем вверх","Круг — замкнутая окружность","Z — зигзаг"};
- for(int i=0;i<4;i++){final int bit=1<<i;CheckBox check=new CheckBox(this);check.setText(names[i]);check.setChecked((prefs.getInt("gesture_mask",15)&bit)!=0);l.addView(check);check.setOnCheckedChangeListener((v,on)->{int mask=prefs.getInt("gesture_mask",15);prefs.edit().putInt("gesture_mask",on?mask|bit:mask&~bit).apply();refresh();});}
- Spinner side=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,new String[]{"Правый край","Левый край"});a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);side.setAdapter(a);side.setSelection(prefs.getInt("gesture_side",0));l.addView(side);side.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int pos,long id){prefs.edit().putInt("gesture_side",pos).apply();refresh();}public void onNothingSelected(AdapterView<?> p){}});
- slider(l,"Ширина зоны","gesture_width",12,64,24," dp",prefs);
- slider(l,"Высота зоны","gesture_height",64,240,140," dp",prefs);
- slider(l,"Положение по высоте","gesture_y",0,100,50,"%",prefs);
- Switch visible=new Switch(this);visible.setText("Показывать зону жестов");visible.setChecked(prefs.getBoolean("gesture_visible",true));l.addView(visible);visible.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean("gesture_visible",on).apply();refresh();});
- TextView help=text("Начните рисунок в зоне и продолжайте пальцем по экрану, не отрывая его. Для L, V и Z удобнее начать у левого края. Плавающую кнопку можно выключить независимо.",15);l.addView(help);
+ private void catPanel(LinearLayout l,SharedPreferences prefs){
+ TextView title=text("Кошачий уголок",18);title.setPadding(0,dp(16),0,dp(6));l.addView(title);
+ LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(4),0,dp(8));l.addView(row);
+ ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(bg(0xffe6eaf0,16));photo.setClipToOutline(true);row.addView(photo,new LinearLayout.LayoutParams(dp(110),dp(90)));
+ java.io.File file=new java.io.File(getFilesDir(),"cat_photo.jpg");
+ if(file.exists())photo.setImageURI(android.net.Uri.fromFile(file));else photo.setImageResource(android.R.drawable.ic_menu_gallery);
+ TextView caption=text("🐱  😺  🐾\nНажмите на фото, чтобы выбрать или заменить его.",15);caption.setPadding(dp(12),0,0,0);row.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
+ photo.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,42);});
  }
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==42&&result==RESULT_OK&&data!=null&&data.getData()!=null){try(java.io.InputStream in=getContentResolver().openInputStream(data.getData())){android.graphics.BitmapFactory.Options opt=new android.graphics.BitmapFactory.Options();opt.inSampleSize=2;android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeStream(in,null,opt);if(bitmap==null)return;float factor=Math.min(1f,600f/Math.max(bitmap.getWidth(),bitmap.getHeight()));android.graphics.Bitmap scaled=android.graphics.Bitmap.createScaledBitmap(bitmap,Math.max(1,Math.round(bitmap.getWidth()*factor)),Math.max(1,Math.round(bitmap.getHeight()*factor)),true);try(java.io.FileOutputStream out=openFileOutput("cat_photo.jpg",MODE_PRIVATE)){scaled.compress(android.graphics.Bitmap.CompressFormat.JPEG,90,out);}recreate();}catch(Exception e){Toast.makeText(this,"Не удалось открыть фото",Toast.LENGTH_SHORT).show();}}}
  private void appearance(LinearLayout l,SharedPreferences prefs){
  TextView h=text("Цвет и значок",18);h.setPadding(0,dp(16),0,dp(8));l.addView(h);
  CameraIcon preview=new CameraIcon(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(64),dp(64));pp.gravity=Gravity.CENTER; l.addView(preview,pp);
